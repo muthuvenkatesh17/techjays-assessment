@@ -1,0 +1,27 @@
+schemaVersion: '2.0.0'
+
+fileExistenceTests:
+  - name: 'Python App'
+    path: '/app/main.py'
+    shouldExist: true
+    
+  - name: 'Requirements'
+    path: '/app/requirements.txt'
+    shouldExist: true
+
+metadataTest:
+  exposedPorts: ['8000']
+  volumes: ['/data']
+  cmd: ['uvicorn', 'main:app', '--host', '0.0.0.0', '--port', '8000']
+  workdir: '/app'
+
+commandTests:
+  - name: 'Python Version'
+    command: 'python'
+    args: ['--version']
+    expectedOutput: ['Python 3\.[0-9]+\.[0-9]+']
+    
+  - name: 'Dependencies'
+    command: 'pip'
+    args: ['list']
+    expectedOutput: ['fastapi.*', 'uvicorn.*', 'sqlalchemy.*']

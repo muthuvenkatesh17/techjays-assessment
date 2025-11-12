@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fraud Detection Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .card {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .transaction-form {
+            margin-bottom: 20px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .transaction-list {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            height: 400px;
+            overflow-y: auto;
+        }
+        .transaction {
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #eee;
+            border-radius: 3px;
+        }
+        .fraudulent {
+            background-color: #ffe6e6;
+        }
+        .safe {
+            background-color: #e6ffe6;
+        }
+    </style>
+</head>
+<body>
+    <h1>Fraud Detection Dashboard</h1>
+    
+    <div class="dashboard">
+        <div class="card">
+            <h3>Statistics</h3>
+            <div id="stats">
+                <p>Total Transactions: <span id="totalTransactions">0</span></p>
+                <p>Fraudulent Transactions: <span id="fraudulentTransactions">0</span></p>
+                <p>Success Rate: <span id="successRate">0%</span></p>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Real-time Alerts</h3>
+            <div id="alerts"></div>
+        </div>
+    </div>
+
+    <div class="transaction-form">
+        <h3>Submit Transaction</h3>
+        <form id="transactionForm">
+            <div>
+                <label for="amount">Amount:</label>
+                <input type="number" id="amount" required step="0.01">
+            </div>
+            <div>
+                <label for="merchant">Merchant:</label>
+                <input type="text" id="merchant" required>
+            </div>
+            <div>
+                <label for="userId">User ID:</label>
+                <input type="text" id="userId" required>
+            </div>
+            <button type="submit">Submit Transaction</button>
+        </form>
+    </div>
+
+    <div class="transaction-list">
+        <h3>Recent Transactions</h3>
+        <div id="transactions"></div>
+    </div>
+
+    <script>
+        let totalTx = 0;
+        let fraudulentTx = 0;
+
+        document.getElementById('transactionForm').onsubmit = async (e) => {
+            e.preventDefault();
+            
+            const transaction = {
+                amount: document.getElementById('amount').value,
+                merchant: document.getElementById('merchant').value,
+                user_id: document.getElementById('userId').value,
+                transaction_id: 'TX_' + Date.now()
+            };
+
+            try {
+                // Submit for fraud analysis
+                const response = await fetch('/fraud/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(transaction)
+                });
+
+                const result = await response.json();
+                
+                // Add to transaction list
+                addTransaction(transaction, 'pending');
+                
+                // Get detailed report
+                const reportResponse = await fetch('/fraud/report', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(transaction)
+                });
+                
+                const report = await reportResponse.json();
+                updateTransaction(transaction.transaction_id, report.is_fraudulent);
+                updateStats(report.is_fraudulent);
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        };
+
+        function addTransaction(transaction, status) {
+            const transactionsDiv = document.getElementById('transactions');
+            const txDiv = document.createElement('div');
+            txDiv.id = transaction.transaction_id;
+            txDiv.className = 'transaction';
+            txDiv.innerHTML = `
+                <p>Amount: $${transaction.amount}</p>
+                <p>Merchant: ${transaction.merchant}</p>
+                <p>Status: ${status}</p>
+            `;
+            transactionsDiv.insertBefore(txDiv, transactionsDiv.firstChild);
+        }
+
+        function updateTransaction(txId, isFraudulent) {
+            const txDiv = document.getElementById(txId);
+            if (txDiv) {
+                txDiv.className = `transaction ${isFraudulent ? 'fraudulent' : 'safe'}`;
+                txDiv.querySelector('p:last-child').textContent = 
+                    `Status: ${isFraudulent ? 'Fraudulent' : 'Safe'}`;
+            }
+        }
+
+        function updateStats(isFraudulent) {
+            totalTx++;
+            if (isFraudulent) fraudulentTx++;
+            
+            document.getElementById('totalTransactions').textContent = totalTx;
+            document.getElementById('fraudulentTransactions').textContent = fraudulentTx;
+            document.getElementById('successRate').textContent = 
+                `${((totalTx - fraudulentTx) / totalTx * 100).toFixed(1)}%`;
+        }
+
+        // Clear form after submission
+        document.getElementById('transactionForm').addEventListener('submit', (e) => {
+            e.target.reset();
+        });
+    </script>
+</body>
+</html>

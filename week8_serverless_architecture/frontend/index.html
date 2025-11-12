@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serverless E-commerce</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-4xl font-bold mb-8">Serverless E-commerce</h1>
+        
+        <!-- User Management -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-2xl font-semibold mb-4">User Management</h2>
+            <form id="userForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700">Name:</label>
+                    <input type="text" id="userName" class="w-full p-2 border rounded">
+                </div>
+                <div>
+                    <label class="block text-gray-700">Email:</label>
+                    <input type="email" id="userEmail" class="w-full p-2 border rounded">
+                </div>
+                <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded">
+                    Create User
+                </button>
+            </form>
+        </div>
+
+        <!-- Product List -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-2xl font-semibold mb-4">Products</h2>
+            <div id="productList" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Products will be populated here -->
+            </div>
+        </div>
+
+        <!-- Shopping Cart -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-2xl font-semibold mb-4">Shopping Cart</h2>
+            <div id="cart" class="space-y-4">
+                <!-- Cart items will be populated here -->
+            </div>
+            <div class="mt-4">
+                <button id="checkoutButton" class="bg-green-500 text-white px-4 py-2 rounded">
+                    Checkout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:4566/restapis/YOUR_API_ID/dev/_user_request_';
+
+        // User Management
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('userName').value;
+            const email = document.getElementById('userEmail').value;
+
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, email })
+                });
+                const data = await response.json();
+                alert('User created successfully!');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error creating user');
+            }
+        });
+
+        // Load Products
+        async function loadProducts() {
+            try {
+                const response = await fetch(`${API_URL}/products`);
+                const data = await response.json();
+                const productList = document.getElementById('productList');
+                
+                productList.innerHTML = data.products.map(product => `
+                    <div class="border p-4 rounded">
+                        <h3 class="font-semibold">${product.name}</h3>
+                        <p>$${product.price}</p>
+                        <button onclick="addToCart('${product.id}')" class="bg-blue-500 text-white px-2 py-1 rounded mt-2">
+                            Add to Cart
+                        </button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        // Add to Cart
+        async function addToCart(productId) {
+            try {
+                const response = await fetch(`${API_URL}/cart`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ productId })
+                });
+                const data = await response.json();
+                alert('Product added to cart!');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error adding to cart');
+            }
+        }
+
+        // Checkout
+        document.getElementById('checkoutButton').addEventListener('click', async () => {
+            try {
+                const response = await fetch(`${API_URL}/orders`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                alert('Order placed successfully!');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error placing order');
+            }
+        });
+
+        // Load products on page load
+        loadProducts();
+    </script>
+</body>
+</html>
